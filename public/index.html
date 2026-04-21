@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Toko Perabotan Bintang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+        // Biar konsisten sama halaman lain
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        }
+    </script>
+    <style>
+        .bg-furniture {
+            background-image: url('https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=1920');
+            background-size: cover;
+            background-position: center;
+        }
+    </style>
+</head>
+<body class="bg-furniture min-h-screen flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]"></div>
+
+    <div class="relative w-full max-w-md">
+        <div class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-10 rounded-3xl shadow-2xl border border-white/20 dark:border-slate-700/50">
+            
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-2xl shadow-lg shadow-blue-500/30 mb-4 text-white text-3xl">
+                    🛋️
+                </div>
+                <h1 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight">BINTANG FURNITURE</h1>
+                <p class="text-slate-500 dark:text-slate-400 text-sm">Silakan masuk ke sistem manajemen</p>
+            </div>
+
+            <form id="loginForm" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2 ml-1">Username</label>
+                    <input type="text" id="username" placeholder="Masukkan username" 
+                        class="w-full p-4 bg-white dark:bg-slate-950 border-2 border-slate-100 dark:border-slate-800 rounded-2xl focus:border-blue-500 dark:focus:border-blue-500 outline-none transition-all dark:text-white" required>
+                </div>
+
+                <div class="relative">
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2 ml-1">Password</label>
+                    <input type="password" id="password" placeholder="••••••••" 
+                        class="w-full p-4 bg-white dark:bg-slate-950 border-2 border-slate-100 dark:border-slate-800 rounded-2xl focus:border-blue-500 dark:focus:border-blue-500 outline-none transition-all dark:text-white" required>
+                    <button type="button" onclick="togglePassword()" class="absolute right-4 top-[46px] text-slate-400 hover:text-blue-500 transition">
+                        👁️
+                    </button>
+                </div>
+
+                <button type="submit" id="btnLogin" 
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-500/30 transition-all transform active:scale-[0.98] mt-2">
+                    MASUK KE SISTEM
+                </button>
+            </form>
+
+            <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 text-center">
+                <p class="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-bold tracking-widest">Akses Demo</p>
+                <div class="flex justify-center gap-4 mt-2 text-xs text-slate-500 dark:text-slate-400 italic">
+                    <span>Kasir: kasir1 / 1234</span>
+                    <span>Admin: bos / admin</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-6">
+            <button onclick="toggleTheme()" class="text-white/60 hover:text-white text-xs font-bold transition">
+                🌙 Toggle Dark Mode
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        }
+
+        function togglePassword() {
+            const passInput = document.getElementById('password');
+            passInput.type = passInput.type === 'password' ? 'text' : 'password';
+        }
+
+        const swalConfig = () => ({
+            background: document.documentElement.classList.contains('dark') ? '#0f172a' : '#fff',
+            color: document.documentElement.classList.contains('dark') ? '#fff' : '#000'
+        });
+
+        document.getElementById('loginForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const btn = document.getElementById('btnLogin');
+
+            btn.disabled = true;
+            btn.innerText = 'MEMVERIFIKASI...';
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    localStorage.setItem('role', data.role);
+                    localStorage.setItem('username', data.username);
+                    
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Selamat Datang!',
+                        text: `Login berhasil sebagai ${data.role}`,
+                        timer: 1500,
+                        showConfirmButton: false,
+                        ...swalConfig()
+                    }).then(() => {
+                        // Hilangkan ekstensi .html karena di Gin kita mendaftarkannya tanpa .html
+                   // Ganti bagian ini:
+                window.location.href = data.role === 'management' ? '/admin' : '/kasir';
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Oops!',
+                        text: data.message,
+                        ...swalConfig()
+                    });
+                    btn.disabled = false;
+                    btn.innerText = 'MASUK KE SISTEM';
+                }
+            } catch (error) {
+                console.error(error);
+                btn.disabled = false;
+                btn.innerText = 'MASUK KE SISTEM';
+            }
+        };
+    </script>
+</body>
+</html>

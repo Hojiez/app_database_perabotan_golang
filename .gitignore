@@ -1,0 +1,8 @@
+
+*.exe
+*.out
+*.o
+
+
+.env
+vendor/
