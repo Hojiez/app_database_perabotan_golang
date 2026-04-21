@@ -13,7 +13,6 @@ import (
 
 var db *sql.DB
 
-// --- STRUCTS (Model Data) ---
 type UserLogin struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
@@ -33,7 +32,6 @@ type Transaksi struct {
 
 func main() {
 	var err error
-	// Konfigurasi Database (Sesuaikan jika ada password)
 	dsn := "root:@tcp(127.0.0.1:3306)/database_toko?parseTime=true"
 	db, err = sql.Open("mysql", dsn)
 	if err != nil {
@@ -46,19 +44,14 @@ func main() {
 	}
 	fmt.Println("Database MySQL Terhubung!")
 
-	// Inisialisasi Router Gin
 	r := gin.Default()
 
-	// Middleware CORS
 	r.Use(cors.Default())
 
-	// Static Files (Menyajikan folder 'public' seperti di Express)
-	// Static Files
-	r.StaticFile("/", "./public/index.html")      // Ini untuk halaman login awal
-	r.StaticFile("/admin", "./public/admin.html") // Rute untuk dashboard admin
-	r.StaticFile("/kasir", "./public/kasir.html") // Rute untuk kasir
+	r.StaticFile("/", "./public/index.html")
+	r.StaticFile("/admin", "./public/admin.html")
+	r.StaticFile("/kasir", "./public/kasir.html")
 
-	// --- AUTH & BARANG ---
 	r.POST("/api/login", func(c *gin.Context) {
 		var req UserLogin
 		if err := c.ShouldBindJSON(&req); err != nil {
@@ -99,7 +92,6 @@ func main() {
 			barangs = append(barangs, b)
 		}
 
-		// Jika kosong, kembalikan array kosong bukan null
 		if barangs == nil {
 			barangs = []Barang{}
 		}
@@ -147,7 +139,6 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"message": "Barang telah dihapus!"})
 	})
 
-	// --- TRANSAKSI ---
 	r.POST("/api/transaksi", func(c *gin.Context) {
 		var t Transaksi
 		if err := c.ShouldBindJSON(&t); err != nil {
@@ -163,7 +154,6 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"message": "Transaksi Berhasil! Stok dipotong."})
 	})
 
-	// --- ANALYTICS & STATS ---
 	r.GET("/api/admin-stats", func(c *gin.Context) {
 		query := `
 			SELECT 
@@ -200,7 +190,6 @@ func main() {
 		}
 		defer rows.Close()
 
-		// Menggunakan map slice untuk menyederhanakan respons JSON
 		var trends []map[string]interface{}
 		for rows.Next() {
 			var date string
@@ -255,7 +244,6 @@ func main() {
 		c.JSON(http.StatusOK, topSelling)
 	})
 
-	// Jalankan Server
 	fmt.Println("Server berjalan di http://localhost:3000")
 	r.Run(":3000")
 }
